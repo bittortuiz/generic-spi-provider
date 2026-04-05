@@ -64,7 +64,7 @@ public class GenericJdbcUserAdapter extends AbstractUserAdapter {
     public boolean isEnabled() { return enabled; }
 
     @Override
-    public boolean isEmailVerified() { return true; } // Por defecto para evitar bloqueos
+    public boolean isEmailVerified() { return true; } // Default to avoid blockings
 
     @Override
     public Long getCreatedTimestamp() { return System.currentTimeMillis(); }

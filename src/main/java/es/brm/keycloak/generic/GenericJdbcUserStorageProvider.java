@@ -51,22 +51,22 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
     public UserModel getUserById(RealmModel realm, String id) {
         String externalId = StorageId.externalId(id);
         String sql = getConfig("sqlUserById");
-        return findUserBySql(realm, sql, externalId, "Error al obtener usuario por ID");
+        return findUserBySql(realm, sql, externalId, "Error fetching user by ID");
     }
 
     @Override
     public UserModel getUserByUsername(RealmModel realm, String username) {
         String sql = getConfig("sqlUserByUsername");
-        return findUserBySql(realm, sql, username.trim(), "Error consultando usuario por Username");
+        return findUserBySql(realm, sql, username.trim(), "Error fetching user by Username");
     }
 
     @Override
     public UserModel getUserByEmail(RealmModel realm, String email) {
         String sql = getConfig("sqlUserByEmail");
         if (sql == null || sql.trim().isEmpty()) {
-            return null; // Si no hay SQL para email configurado, ignorar
+            return null; // If no SQL for email is configured, ignore
         }
-        return findUserBySql(realm, sql, email.trim(), "Error consultando usuario por Email");
+        return findUserBySql(realm, sql, email.trim(), "Error fetching user by Email");
     }
 
     private UserModel findUserBySql(RealmModel realm, String sql, String param, String errorMsg) {
@@ -96,24 +96,24 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
         String sql = getConfig("sqlUserSearch");
         
         if (sql == null || sql.trim().isEmpty() || search == null || search.isEmpty()) {
-            return Stream.empty(); // O podríamos lanzar un query que deba listar todo si el SQL lo permite
+            return Stream.empty(); // Or we could launch a query to list all if SQL implies it
         }
 
         List<UserModel> users = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             String pattern = "%" + search + "%";
 
-            // Asumimos que el SQL de búsqueda tiene variables bind (ej. para el WHERE username LIKE ? OR firstName LIKE ?) e incluye OFFSET LIMIT (al final del todo)
+            // Assuming search SQL has bind variables (e.g. for WHERE username LIKE ? OR firstName LIKE ?) and includes OFFSET LIMIT (at the very end)
             int numParams = sql.length() - sql.replace("?", "").length();
             int limitOffsetParams = (sql.toLowerCase().contains("limit") ? 2 : 0);
             
-            // Los parámteros LIKE van primero
+            // LIKE parameters go first
             int i = 1;
             for (; i <= (numParams - limitOffsetParams); i++) {
                 ps.setString(i, pattern);
             }
             
-            // Si el query está listo para LIMIT y OFFSET
+            // If the query is ready for LIMIT and OFFSET
             if (limitOffsetParams == 2) {
                 ps.setInt(i++, maxResults != null ? maxResults : 10);
                 ps.setInt(i, firstResult != null ? firstResult : 0);
@@ -125,7 +125,7 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
                 }
             }
         } catch (SQLException e) {
-            logger.error("Error buscando usuarios", e);
+            logger.error("Error searching users", e);
         }
         return users.stream();
     }
@@ -138,7 +138,7 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
                  ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return rs.getInt(1);
             } catch (SQLException e) {
-                logger.error("Error contando usuarios", e);
+                logger.error("Error counting users", e);
             }
         }
         return 0;
@@ -147,8 +147,7 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
     @Override public Stream<UserModel> getGroupMembersStream(RealmModel realm, GroupModel group, Integer first, Integer max) { return Stream.empty(); }
     @Override public Stream<UserModel> searchForUserByUserAttributeStream(RealmModel realm, String attr, String val) { return Stream.empty(); }
 
-    // --- Mapeo Genérico ---
-
+    // --- Generic Mapping ---
     private UserModel mapUser(RealmModel realm, ResultSet rs) throws SQLException {
         ResultSetMetaData meta = rs.getMetaData();
         int count = meta.getColumnCount();
@@ -181,7 +180,7 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
             }
         }
 
-        if (id == null) throw new SQLException("La columna 'id' no fue devuelta por la consulta SQL");
+        if (id == null) throw new SQLException("Column 'id' was not returned by SQL query");
         if (username == null) username = id; // Fallback
 
         return new GenericJdbcUserAdapter(session, realm, model, id, username, email, firstName, lastName, enabled, extraAtts);
@@ -210,7 +209,7 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
         String sql = getConfig("sqlCredential");
         
         if (sql == null || sql.trim().isEmpty()) {
-            logger.warn("sqlCredential no configurado");
+            logger.warn("sqlCredential not configured");
             return false;
         }
 
@@ -218,7 +217,7 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
             ps.setString(1, extId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    String hashDb = rs.getString(1); // Espera el hash en la primera columna
+                    String hashDb = rs.getString(1); // Expect hash in the first column
                     if (hashDb != null) {
                         String algo = getConfig("hashAlgorithm");
                         if ("bcrypt".equalsIgnoreCase(algo)) {
@@ -226,13 +225,13 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
                         } else if ("plaintext".equalsIgnoreCase(algo)) {
                             return givenCred.equals(hashDb);
                         } else {
-                            logger.error("Algoritmo de hash no soportado o no implementado: " + algo);
+                            logger.error("Unsupported or unimplemented hash algorithm: " + algo);
                         }
                     }
                 }
             }
         } catch (SQLException e) {
-            logger.error("Error validando credencial", e);
+            logger.error("Error validating credential", e);
         }
         return false;
     }
@@ -242,7 +241,7 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
         try {
             if (conn != null && !conn.isClosed()) conn.close();
         } catch (SQLException e) {
-            logger.error("Error cerrando conexión JDBC Múltiple", e);
+            logger.error("Error closing remote JDBC connection", e);
         }
     }
 
@@ -271,44 +270,44 @@ public class GenericJdbcUserStorageProvider implements UserStorageProvider, User
                 }
                 return new GenericJdbcUserStorageProvider(session, model, conn);
             } catch (SQLException e) {
-                throw new RuntimeException("Fallo al conectar con la base de datos genérica", e);
+                throw new RuntimeException("Failed to connect to the generic database", e);
             }
         }
 
         @Override
         public List<ProviderConfigProperty> getConfigProperties() {
             return ProviderConfigurationBuilder.create()
-                    // Conexión
-                    .property().name("jdbcUrl").label("JDBC URL").type(ProviderConfigProperty.STRING_TYPE).helpText("Mapeo JDBC (ej. jdbc:postgresql://host:port/bd)").add()
+                    // Connection
+                    .property().name("jdbcUrl").label("JDBC URL").type(ProviderConfigProperty.STRING_TYPE).helpText("JDBC Connection string (e.g. jdbc:postgresql://host:port/db)").add()
                     .property().name("dbUser").label("Username").type(ProviderConfigProperty.STRING_TYPE).add()
                     .property().name("dbPassword").label("Password").type(ProviderConfigProperty.STRING_TYPE).secret(true).add()
-                    .property().name("dbSchema").label("Schema / Search Path").type(ProviderConfigProperty.STRING_TYPE).helpText("Opcional: esquema de DB para set search_path").add()
+                    .property().name("dbSchema").label("Schema / Search Path").type(ProviderConfigProperty.STRING_TYPE).helpText("Optional: DB schema to set search_path").add()
 
-                    // Consultas
+                    // Queries
                     .property().name("sqlUserById").label("SQL: User by ID").type(ProviderConfigProperty.STRING_TYPE)
-                    .helpText("SELECT id, username, email, firstname, lastname, enabled FROM tabla WHERE id = ?").add()
+                    .helpText("SELECT id, username, email, firstname, lastname, enabled FROM table WHERE id = ?").add()
                     
                     .property().name("sqlUserByUsername").label("SQL: User by Username").type(ProviderConfigProperty.STRING_TYPE)
-                    .helpText("SELECT id, username, email, firstname, lastname, enabled FROM tabla WHERE username = ?").add()
+                    .helpText("SELECT id, username, email, firstname, lastname, enabled FROM table WHERE username = ?").add()
                     
                     .property().name("sqlUserByEmail").label("SQL: User by Email").type(ProviderConfigProperty.STRING_TYPE)
-                    .helpText("SELECT id, username, email, firstname, lastname, enabled FROM tabla WHERE email = ?").add()
+                    .helpText("SELECT id, username, email, firstname, lastname, enabled FROM table WHERE email = ?").add()
 
                     .property().name("sqlUserSearch").label("SQL: Search Users").type(ProviderConfigProperty.STRING_TYPE)
-                    .helpText("SELECT id, username... FROM tabla WHERE username LIKE ? OR firstname LIKE ? LIMIT ? OFFSET ?").add()
+                    .helpText("SELECT id, username... FROM table WHERE username LIKE ? OR firstname LIKE ? LIMIT ? OFFSET ?").add()
 
                     .property().name("sqlCountUsers").label("SQL: Count Users").type(ProviderConfigProperty.STRING_TYPE)
-                    .helpText("SELECT count(*) FROM tabla").add()
+                    .helpText("SELECT count(*) FROM table").add()
 
-                    // Credenciales
+                    // Credentials
                     .property().name("sqlCredential").label("SQL: Get Password/Credential").type(ProviderConfigProperty.STRING_TYPE)
                     .helpText("SELECT password_hash FROM users WHERE id = ?").add()
 
                     .property().name("hashAlgorithm").label("Hash Algorithm").type(ProviderConfigProperty.LIST_TYPE)
-                    .options(List.of("bcrypt", "plaintext")).defaultValue("bcrypt").helpText("Algoritmo para validar la credencial devuelta").add()
+                    .options(List.of("bcrypt", "plaintext")).defaultValue("bcrypt").helpText("Algorithm used to validate the returned credential").add()
 
                     .property().name("enabledValue").label("Enabled Value Expected").type(ProviderConfigProperty.STRING_TYPE)
-                    .helpText("Qué string de base de datos significa activo (ej. '1' o 'true')").defaultValue("1").add()
+                    .helpText("Database string value meaning active user (e.g. '1' or 'true')").defaultValue("1").add()
 
                     .build();
         }
