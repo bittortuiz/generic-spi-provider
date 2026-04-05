@@ -1,5 +1,6 @@
 # Archivos generados por la compilación (Maven)
 target/
+dependency-reduced-pom.xml
 
 # Archivos de IDE (Eclipse, IntelliJ, VS Code)
 .idea/
