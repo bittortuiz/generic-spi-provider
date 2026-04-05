@@ -1,0 +1,17 @@
+# Archivos generados por la compilación (Maven)
+target/
+
+# Archivos de IDE (Eclipse, IntelliJ, VS Code)
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Archivos compilados en caso de compilación manual
+*.class
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
