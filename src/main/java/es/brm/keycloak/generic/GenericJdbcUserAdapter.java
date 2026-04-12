@@ -4,14 +4,14 @@ import org.keycloak.component.ComponentModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.storage.StorageId;
-import org.keycloak.storage.adapter.AbstractUserAdapter;
+import org.keycloak.storage.adapter.AbstractUserAdapterFederatedStorage;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-public class GenericJdbcUserAdapter extends AbstractUserAdapter {
+public class GenericJdbcUserAdapter extends AbstractUserAdapterFederatedStorage {
 
     private final String id;
     private final String keycloakId;
@@ -110,17 +110,12 @@ public class GenericJdbcUserAdapter extends AbstractUserAdapter {
         return super.getFirstAttribute(name);
     }
     
-    // --- Safe ReadOnly implementations ---
+    // --- Safe ReadOnly implementations (bloquear ediciones de campos propios en la BD externa) ---
     @Override public void setCreatedTimestamp(Long timestamp) { }
+    @Override public void setUsername(String username) { }
     @Override public void setFirstName(String firstName) { }
     @Override public void setLastName(String lastName) { }
     @Override public void setEmail(String email) { }
     @Override public void setEmailVerified(boolean verified) { }
     @Override public void setEnabled(boolean enabled) { }
-    @Override public void setSingleAttribute(String name, String value) { }
-    @Override public void removeAttribute(String name) { }
-    @Override public void setAttribute(String name, List<String> values) { }
-    @Override public void addRequiredAction(String action) { }
-    @Override public void removeRequiredAction(String action) { }
-    @Override public Stream<String> getRequiredActionsStream() { return Stream.empty(); }
 }
