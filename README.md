@@ -99,6 +99,18 @@ These are examples assuming your table is `socio` and you want to use the `numer
 
 ---
 
+## Enhancements
+
+### Federated Storage Support (Local Group & Role Management)
+The user adapter has been upgraded to extend `AbstractUserAdapterFederatedStorage` instead of the basic `AbstractUserAdapter`. 
+
+**What this means:**
+- **Read-Only Identity:** Your external relational database remains the strict, read-only source of truth for user identities (`username`, `email`, `firstName`, etc.). The provider blocks any attempts to alter these core fields from Keycloak.
+- **Local Authorization:** Keycloak is now fully aware that the external database does **not** manage Authorization (Groups, Roles, Custom Attributes). 
+- **No `ReadOnlyException`:** When you assign a Group, grant a Role, or add custom Attributes to a federated user via the Keycloak Admin Console, Keycloak will automatically and silently persist these mappings in its own internal database instead of trying (and failing) to save them to your external read-only database.
+
+---
+
 ## Troubleshooting
 
 1.  **Keycloak fails saying the user does not meet the requirements ("Account is not fully set up")**: Make sure the SQL returns the `email` column. Keycloak natively always requires an email. You can force it in the query with something like `(numero_socio::text || '@nomail.com') as email`.
